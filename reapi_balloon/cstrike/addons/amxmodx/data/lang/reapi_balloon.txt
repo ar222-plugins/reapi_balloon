@@ -1,0 +1,133 @@
+[en]
+
+balloonAnimHurry = Press SIT faster to inflate. (%d parts left.)
+balloonNeedAlive = You must be alive.
+balloonAlreadyRiding = You are already on the balloon.
+balloonAlreadyHave = You already have a balloon. Remove it via the menu.
+balloonTooMany = There are too many balloons on the map.
+balloonCreateFail = Failed to create the balloon.
+balloonSpawned = Balloon placed. Press SIT to inflate it.
+balloonNotOwner = You cannot use this balloon! It was not created by you!
+balloonNotInflated = You cannot sit down while the balloon is inflating!
+balloonControls = WASD-fly, SPACE/CTRL-altitude, E-dismount, MOUSE2-camera
+balloonNoBalloon = You have no balloon.
+balloonRemoved = Balloon removed.
+balloonMapEdge = MAP BORDER^nFLIGHT FURTHER IS FORBIDDEN!
+balloonInfoMsgTitle = Information:
+
+balloonMenuSit = \yBalloon\w^n^n\w1. SIT DOWN^n^n\w0. Exit
+balloonMenuSitAuto = \yBalloon\w^n^n\w1. SIT DOWN^n\w2. AUTO-INFLATE^n^n\w0. Exit
+balloonMenuMain = \yBalloon\w^n^n\w1. Place a balloon^n\w2. Dismount the balloon^n\w3. Remove the balloon^n\w4. Reference
+balloonMenuHintsOn = ^n\w5. Hints: \y[\ron\y]
+balloonMenuHintsOff = ^n\w5. Hints: \y[\roff\y]
+balloonMenuExit = ^n^n\w0. Exit
+
+balloonNoAccess = Access to the balloon is restricted!
+balloonInflated = The balloon is inflated. Press SIT to flying.
+balloonAutoInflateStart = Auto-inflation started.
+balloonLeavyCtrlNotAir = E > force dismount | CTRL while on the ground (auto-deflate)
+
+balloonCvarMax = Maximum balloons on the map (hard limit: 8)
+balloonCvarSpawnDist = Distance to spawn the balloon in front of the player (units)
+balloonCvarTouchDist = Radius at which the SIT/EXIT menu pops up
+balloonCvarSeatOffset = How far the player is below the balloon center (units)
+balloonCvarHoverHeight = Hover height of the balloon above the ground (units)
+balloonCvarFlySpeed = Horizontal flight speed (units/s)
+balloonCvarFlyAccel = Acceleration and braking smoothness
+balloonCvarVertSpeed = Ascent and descent speed (units/s)
+balloonCvarHeightLerp = Smoothness of returning to the hover height
+balloonCvarUseDelay = Delay between E presses (sec)
+balloonCvarPlayerSpeed = Player maxspeed after leaving the balloon
+balloonCvarMapMargin = Margin from the geometric edge of the map (units)
+balloonCvarMapBounce = Soft bounce off the map border (0 = stop)
+balloonCvarMapWarnCooldown = How often the map border warning can be shown (sec)
+balloonCvarMapFallBack = Fallback bbox if worldspawn is empty (units)
+balloonCvarMapSoftZone = Soft braking zone near the map wall (units)
+balloonCvarFireLayers = Number of burner flame layers (1-4)
+balloonCvarFireScale = Flame sprite size
+balloonCvarFireFlicker = Flame flicker amplitude
+balloonCvarFireHeadHeight = Height of the first flame layer above the player viewpoint (units)
+balloonCvarFireStep = Distance between burner flame layers (units)
+balloonCvarAnimStep = Animation parts multiplier when inflating (the bigger the faster inflation)
+balloonCvarAutoLeaveDelay = Seconds before auto-dismount when holding CTRL with the balloon on the ground and the burner off (0 = disabled)
+balloonCvarFollowAngles = Does the SPHERE move to follow the mouse—that is, the player's gaze/view angles (1)—or does it remain stationary (0)
+balloonCvarFlyStepMinus = This value causes the BALLOON to descend when the player is not pressing any keys. (A higher value results in a faster automatic descent.)
+balloonCvarFlyStepPlus = This value causes the BALLOON to rise each time the player presses W,A,S,D (without holding IN_SPACE). (A higher value results in a faster ascent.)
+balloonCvarAvatarOffset = Where the player and the avatar model sit inside the balloon, relative to its center (units)
+balloonCvarAutoInflate = Show the AUTO-INFLATE item in the SIT menu (1) or hide it (0)
+balloonCvarNeedFlag = Require an admin flag to use the balloon (1) or allow everyone (0)
+balloonCvarFlag = The flag letter that grants access to using the balloon (empty = no restriction)
+balloonCvarMapWarn = Show the HUD message about the map border (1) or turn it off (0)
+balloonCvarHudColor = HUD message color in RGB format ("R G B", 0-255)
+balloonCvarHudX = Horizontal HUD position (-1.0 = centered, 0.0 = left, 1.0 = right)
+balloonCvarHudY = Vertical HUD position (0.0 = top, 1.0 = bottom)
+balloonCvarControlsMsg = Keep the control hints on screen after boarding (1) or show them once (0)
+balloonCvarSpeedDown = The speed at which the ball falls when the player stops using it.
+balloonCvarSpeedAnimFree = Frame rate (speed) of the BALLOON animation (when it is idle—moving up and down, hovering)
+
+[ru]
+
+balloonAnimHurry = Жми быстрей СЕСТЬ что-бы надуть. (осталось: %d частей.)
+balloonNeedAlive = Нужно быть живым.
+balloonAlreadyRiding = Ты уже на шаре.
+balloonAlreadyHave = У тебя уже есть шар. Удали его через меню.
+balloonTooMany = На карте уже слишком много шаров.
+balloonCreateFail = Не удалось создать шар.
+balloonSpawned = Шар поставлен. Жми СЕСТЬ что-бы надуть.
+balloonNotOwner = Вы не можете использовать этот шар! Создавали его не ВЫ!
+balloonNotInflated = Пока шар надувается Вы не можете сесть!
+balloonControls = WASD-полёт, SPACE/CTRL-высота, E-слезть, MOUSE2-камера
+balloonNoBalloon = У тебя нет шара.
+balloonRemoved = Шар удалён.
+balloonMapEdge = ГРАНИЦЫ КАРТЫ^nДАЛЬШЕ ПОЛЁТ ЗАПРЕЩЁН!
+balloonInfoMsgTitle = Информация:
+
+balloonMenuSit = \yВоздушный шар\w^n^n\w1. СЕСТЬ^n^n\w0. Выход
+balloonMenuSitAuto = \yВоздушный шар\w^n^n\w1. СЕСТЬ^n\w2. АВТО-НАДУТИЕ^n^n\w0. Выход
+balloonMenuMain = \yВоздушный шар\w^n^n\w1. Поставить воздушный шар^n\w2. Слезть с шара^n\w3. Удалить шар^n\w4. Справка
+balloonMenuHintsOn = ^n\w5. Подсказки:\y[\rвкл\y]
+balloonMenuHintsOff = ^n\w5. Подсказки:\y[\rвыкл\y]
+balloonMenuExit = ^n^n\w0. Выход
+
+balloonNoAccess = Доступ к ШАРУ ограничен!
+balloonInflated = ШАР надулся. Жми СЕСТЬ, чтобы летать.
+balloonAutoInflateStart = Авто-надувание запущено.
+balloonLeavyCtrlNotAir = E > принудительно слезть | CTRL на земле (авто-сдутие)
+
+balloonCvarMax = Максимум шаров на карте (жёсткий предел: 8)
+balloonCvarSpawnDist = Дистанция появления шара перед игроком (units)
+balloonCvarTouchDist = Радиус, на котором всплывает меню СЕСТЬ/ВЫХОД
+balloonCvarSeatOffset = Насколько игрок ниже центра шара (units)
+balloonCvarHoverHeight = Высота парения шара над землёй (units)
+balloonCvarFlySpeed = Горизонтальная скорость полёта (units/s)
+balloonCvarFlyAccel = Плавность разгона и торможения
+balloonCvarVertSpeed = Скорость подъёма и спуска (units/s)
+balloonCvarHeightLerp = Плавность возврата к высоте парения
+balloonCvarUseDelay = Задержка между нажатиями E (сек)
+balloonCvarPlayerSpeed = Maxspeed игрока после выхода из шара
+balloonCvarMapMargin = Отступ от геометрического края карты (units)
+balloonCvarMapBounce = Мягкий отскок от границы карты (0 = стоп)
+balloonCvarMapWarnCooldown = Как часто можно показывать предупреждение о границе карты (сек)
+balloonCvarMapFallBack = Страховочный bbox, если worldspawn пуст (units)
+balloonCvarMapSoftZone = Зона плавного торможения у стены карты (units)
+balloonCvarFireLayers = Сколько слоёв пламени в горелке (1-4)
+balloonCvarFireScale = Размер спрайта пламени
+balloonCvarFireFlicker = Амплитуда мерцания пламени
+balloonCvarFireHeadHeight = Высота первого слоя пламени над viewpoint игрока (units)
+balloonCvarFireStep = Расстояние между слоями пламени горелки (units)
+balloonCvarAnimStep = Множитель частей анимации при надувании (чем больше тем быстрей проходит надувание)
+balloonCvarAutoLeaveDelay = Через сколько секунд автоматически слезть, если зажат CTRL, шар на земле и горелка не горит (0 = выключено)
+balloonCvarFollowAngles = Перемещается ли ШАР за мышкой, т.е глазами игрока, видом angles (1) или остается неподвижным (0)
+balloonCvarFlyStepMinus = Значение спускает ШАР вниз когда игрок ничего не жмет. (чем больше, тем быстрей авто-спускается) 
+balloonCvarFlyStepPlus = Значение преподнимает ШАР вверх с каждым нажатием W|A|S|D (без IN_SPACE). (чем больше, тем быстрей поднимается)
+balloonCvarAvatarOffset = Где игрок и моделька-аватар находятся внутри ШАРА относительно его центра (units)
+balloonCvarAutoInflate = Показывать в меню СЕСТЬ пункт АВТО-НАДУТИЕ (1) или скрывать его (0)
+balloonCvarNeedFlag = Требовать флаг для доступа к использованию ШАРА (1) или разрешить всем (0)
+balloonCvarFlag = Буква флага, дающая доступ к использованию ШАРА (пусто = без ограничений)
+balloonCvarMapWarn = Показывать HUD сообщение о границах карты (1) или отключить его (0)
+balloonCvarHudColor = Цвет HUD сообщения в RGB формате ("R G B", 0-255)
+balloonCvarHudX = Горизонтальное положение HUD (-1.0 = по центру, 0.0 = слева, 1.0 = справа)
+balloonCvarHudY = Вертикальное положение HUD (0.0 = сверху, 1.0 = снизу)
+balloonCvarControlsMsg = Принудительно удерживать подсказку по управлению после посадки (1) или показать один раз (0)
+balloonCvarSpeedDown = Скорость падения шара, когда игрок прекращает использование.
+balloonCvarSpeedAnimFree = Частота кадров (скорость) анимации ШАРА (когда он бездействует, вверх-вниз, парит)
