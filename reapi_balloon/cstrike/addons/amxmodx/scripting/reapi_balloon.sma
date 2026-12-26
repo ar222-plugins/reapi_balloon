@@ -257,7 +257,7 @@
 #include <fakemeta>
 
 #define pluginName    "reapi_balloon"
-#define pluginVersion "1.7.1"
+#define pluginVersion "1.7.2"
 #define pluginAuthor  "ar222` + ai"
 
 /* ------------------------------ настройки ------------------------------ */
