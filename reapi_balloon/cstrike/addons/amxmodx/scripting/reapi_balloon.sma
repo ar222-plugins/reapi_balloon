@@ -243,6 +243,12 @@
  *        добален к этой анимации новый квар, отвечающий за частоту кадров (скорость).
  *      - добавлен новый пункт меню, Подсказка [вкл/выкл], отвечающий за показ надоедливых сообщений о том как работает ШАР.
  *
+ *  1.7.2 (FIXED)
+ *      - в меню пункт "выход" не работал. Так как, висит на клавише 0 ( MENU_KEY_0 -> (1 << 9) )
+ *        из-за неверного числа (5 и в другом меню 2) выход не отсекался: меню тут же перерисовывалось через cmd_balloon.
+ *        исправлено в обоих случаях на: if(key == 9)
+ *      - небольшие правки по коду (оформление комментариев)
+ *
  * ========================================================================== */
 
 #include <amxmodx>
@@ -269,7 +275,7 @@
 #define menuSitKeys     (MENU_KEY_1 | MENU_KEY_2 | MENU_KEY_0)
 #define menuSitBaseKeys (MENU_KEY_1 | MENU_KEY_0)
 
-#define deg2rad           0.0174532925        //число дегТУрад -_* (это ии)
+#define deg2rad           0.0174532925        // число дегТУрад -_* (это ии)
 #define balTopPoint       0.95                // доля высоты шара для проверки верхней 
 
 
@@ -818,7 +824,7 @@ stock bool:sit_menu_with_auto(id)
 
 public menu_main_handler(id, key)
 {
-    if(key == 5)
+    if(key == 9)
         return PLUGIN_HANDLED;
 
     switch (key)
@@ -836,7 +842,7 @@ public menu_main_handler(id, key)
 
 public menu_sit_handler(id, key)
 {
-    if(key == 2)
+    if(key == 9)
         return PLUGIN_HANDLED;
 
     new slot_owner = find_balloon_by_owner(id);
