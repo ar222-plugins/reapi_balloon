@@ -249,6 +249,26 @@
  *        исправлено в обоих случаях на: if(key == 9)
  *      - небольшие правки по коду (оформление комментариев)
  *
+ *  1.8.0 (FIXED, ADDED)
+ *      - исправлен момент с кривизной ШАРА при надувании (как надулся стоял криво), теперь всегда стоит прямо.
+ *      - событие event_new_round заменен на reapi hook restart_round
+ *      - в главное меню добавлен пункт 6 "Шар на раунд" [вкл/выкл] (по образцу пункта "Подсказки").
+ *        Если пункт включён, то при появлении игрока (спавн/респавн) ему
+ *        СРАЗУ выдаётся новый надутой шар и он в него садится (keep_sit_task).
+ *        Старые шары при этом удаляются как обычно, в том числе после смерти.
+ *        Флаг сбрасывается при отключении игрока.
+ *      - исправлено: свободная анимация ШАРА (парение вверх-вниз) больше не
+ *        ставится при авто-посадке -- она перебивала анимацию полёта.
+ *      - исправлено: после респауна новый шар сдувался. Задачи падения
+ *        (balloonLeaveDownSpeed) и сдутия (deflate_anim_frame) от прошлого
+ *        раунда продолжали работать и находили УЖЕ НОВЫЙ шар по владельцу.
+ *        Обе задачи теперь снимаются как устаревшие, если игрок сидит в шаре;
+ *        в deflate_anim_frame добавлена проверка сущности на валидность.
+ *      - добавлен квар balloon_lost_mode: что делать с ШАРОМ после смерти
+ *        или отключения владельца -- сдувать с анимацией (1, по умолчанию)
+ *        или удалять сразу (0). Логика вынесена в dispose_balloon();
+ *      - lang-файл дополнен ключом balloonCvarLostMode (секции [en] и [ru]);
+ *        исправлен текст пункта 6 в [ru]: "off" заменено на "выкл".
  * ========================================================================== */
 
 #include <amxmodx>
@@ -257,14 +277,14 @@
 #include <fakemeta>
 
 #define pluginName    "reapi_balloon"
-#define pluginVersion "1.7.2"
+#define pluginVersion "1.8.0"
 #define pluginAuthor  "ar222` + ai"
 
 /* ------------------------------ настройки ------------------------------ */
 
 #define cvarDesc(%0) fmt("%L", LANG_SERVER, %0)
 
-#define menuMainKeys (MENU_KEY_1 | MENU_KEY_2 | MENU_KEY_3 | MENU_KEY_4 | MENU_KEY_5 | MENU_KEY_0)
+#define menuMainKeys (MENU_KEY_1 | MENU_KEY_2 | MENU_KEY_3 | MENU_KEY_4 | MENU_KEY_5 | MENU_KEY_6 | MENU_KEY_0)
 
 /*
  * Меню СЕСТЬ регистрируется сразу со всеми тремя пунктами, а какой
@@ -282,9 +302,8 @@
 /*
  * количество кадров анимки для надувания (не трогать! но если трогать, понадобятся тесты -_-)
  * данное число кадров выверено многочисленными тестами, что-бы при надувании по итогу ШАР останавливался =
- * если ШАР в процессе эксплуатации надувается немного неровно, криво, то можно +- поиграться этим числом.
 */
-#define balAnimMaxFrame   227.0
+#define balAnimMaxFrame   222.0
 
 
 #define balAccessFlagLen  32            // длина буфера под букву флага доступа
@@ -356,7 +375,8 @@ enum any:cvarDataStruct
     Float:hudY,                // balloon_hud_y
     controlsMsg,               // balloon_controls_msg     (int, 0 = без принудительного повтора)
     Float:speedDownBallon,     // balloon_speed_down
-    Float:speedAnimBaloonFree  // balloon_speed_anim_free
+    Float:speedAnimBaloonFree, // balloon_speed_anim_free
+    disposeMode                // balloon_lost_mode (1 = сдувается, 0 = удаляется)
 };
 
 new cvarData[cvarDataStruct];
@@ -417,7 +437,8 @@ enum _:playerBoolStruct
     bool:saveMsgVal,              // стопер для мессаги 1
     bool:controlsMsgPause,        // стопер для мессаги 2
     bool:stopUseLeavePlayer,      // проверка что игрок в полете и запрет искать в радиусе
-    bool:messagePrompts           // игровые подсказки
+    bool:messagePrompts,          // игровые подсказки
+    bool:keepBalloon              // шар остаётся за игроком после рестарта раунда
 };
 
 new bool:playerDataBool[playerBoolStruct][MAX_PLAYERS + 1];
@@ -473,8 +494,7 @@ public plugin_init()
     RegisterHookChain(RG_CBasePlayer_ResetMaxSpeed, "rg_hook_reset_maxspeed", .post = true);
     RegisterHookChain(RG_CBasePlayer_Spawn,         "rg_hook_spawn",         .post = true);
     RegisterHookChain(RG_CBasePlayer_Killed,        "rg_hook_killed",        .post = true);
-
-    register_event("HLTV", "event_new_round", "a", "1=0", "2=0");
+    RegisterHookChain(RG_CSGameRules_RestartRound,  "rg_hook_restart_round",   .post = false);
 
     register_menucmd(register_menuid(menuMainTitle), menuMainKeys, "menu_main_handler");
     register_menucmd(register_menuid(menuSitTitle),  menuSitKeys,  "menu_sit_handler");
@@ -701,6 +721,12 @@ public plugin_init()
             true, 0.0, true, 1.0),
         cvarData[speedAnimBaloonFree]);
 
+    bind_pcvar_num(
+        create_cvar("balloon_lost_mode", "1", FCVAR_NONE,
+            cvarDesc("balloonCvarLostMode"),
+            true, 0.0, true, 1.0),
+        cvarData[disposeMode]);
+
     /* автосоздание addons/amxmodx/configs/reapi_balloon.cfg  при первичном запуске.
      * если создается на английском языке, то нужно удалить конфиг при запущенном сервере, 
      * далее сменить карту, конфиг пересоздастся на русском языке. (проверьте что-бы был квар == amx_language "ru")
@@ -736,23 +762,6 @@ public plugin_precache()
     }
 }
 
-/* ============================== НОВЫЙ РАУНД ============================ */
-
-public event_new_round()
-{
-    for (new id = 1; id <= MaxClients; id++)
-    {
-        if(playerDataIntOne[rider][id])
-            balloon_leave(id);
-    }
-
-    for (new i = 1; i <= balMax; i++)
-    {
-        if(playerDataIntTwo[balloonEnt][i])
-            balloon_slot_free(i);
-    }
-}
-
 /* =============================== КОМАНДЫ =============================== */
 
 public cmd_balloon(id)
@@ -775,6 +784,13 @@ public cmd_balloon(id)
 message_prompts(id)
     playerDataBool[messagePrompts][id] = !playerDataBool[messagePrompts][id];
 
+/*
+ *  Пункт "шар на раунд": переключатель сохраняется между раундами
+ *  и сбрасывается только при отключении игрока.
+ */
+keep_balloon_toggle(id)
+    playerDataBool[keepBalloon][id] = !playerDataBool[keepBalloon][id];
+
 info_balloon(id)
 {
     new data[MAX_USER_INFO_LENGTH], len;
@@ -792,6 +808,7 @@ show_main_menu(id)
 
     len += formatex(menuBody[len],MAX_MENU_LENGTH - len, "%L", id, "balloonMenuMain");
     len += formatex(menuBody[len],MAX_MENU_LENGTH - len, "%L", id, (playerDataBool[messagePrompts][id] ? "balloonMenuHintsOn" : "balloonMenuHintsOff"));
+    len += formatex(menuBody[len],MAX_MENU_LENGTH - len, "%L", id, (playerDataBool[keepBalloon][id] ? "balloonMenuKeepOn" : "balloonMenuKeepOff"));
     len += formatex(menuBody[len],MAX_MENU_LENGTH - len, "%L", id, "balloonMenuExit");
 
     show_menu(id, menuMainKeys, menuBody, -1, menuMainTitle);
@@ -834,6 +851,7 @@ public menu_main_handler(id, key)
         case 2: remove_balloon(id);
         case 3: info_balloon(id);
         case 4: message_prompts(id);
+        case 5: keep_balloon_toggle(id);
     }
 
     cmd_balloon(id);
@@ -869,9 +887,12 @@ public menu_sit_handler(id, key)
         {
             if((playerDataFloat[frame][id]+cvarData[animStep]) >= balAnimMaxFrame || playerDataFloat[frame][id] >= balAnimMaxFrame)
             {
-                set_entvar(ent, var_frame, balAnimMaxFrame);
+                play_animation(ent, animRiding);
                 client_print(id, print_center, "%l", "balloonInflated");
+
+                balloon_position_reset(id, ent);
                 set_task(0.2, "time_task_ballon_free_anim", ent);
+
                 playerDataBool[isInflated][id]=true;
             }
             else
@@ -901,32 +922,36 @@ public menu_sit_handler(id, key)
 
 /* ============================ СОЗДАНИЕ ШАРА ============================ */
 
-spawn_balloon(id)
+spawn_balloon(id, bool:quiet = false)
 {
     if(!is_user_alive(id))
     {
-        client_print(id, print_center, "%l", "balloonNeedAlive");
-        return;
+        if(!quiet)
+            client_print(id, print_center, "%l", "balloonNeedAlive");
+        return 0;
     }
 
     if(playerDataIntOne[rider][id])
     {
-        client_print(id, print_center, "%l", "balloonAlreadyRiding");
-        return;
+        if(!quiet)
+            client_print(id, print_center, "%l", "balloonAlreadyRiding");
+        return 0;
     }
 
     if(find_balloon_by_owner(id))
     {
-        client_print(id, print_center, "%l", "balloonAlreadyHave");
-        return;
+        if(!quiet)
+            client_print(id, print_center, "%l", "balloonAlreadyHave");
+        return 0;
     }
 
     new slot = balloon_slot_alloc();
 
     if(!slot)
     {
-        client_print(id, print_center, "%l", "balloonTooMany");
-        return;
+        if(!quiet)
+            client_print(id, print_center, "%l", "balloonTooMany");
+        return 0;
     }
 
     new Float:origin[3], Float:angles[3];
@@ -945,8 +970,9 @@ spawn_balloon(id)
 
     if(!ent)
     {
-        client_print(id, print_center, "%l", "balloonCreateFail");
-        return;
+        if(!quiet)
+            client_print(id, print_center, "%l", "balloonCreateFail");
+        return 0;
     }
 
     engfunc(EngFunc_SetModel, ent, pluginResources[balModel]);
@@ -973,8 +999,13 @@ spawn_balloon(id)
     playerDataBool[isInflated][id]=false;
     playerDataFloat[frame][id] = 0.0;
 
-    client_print(id, print_center, "%l", "balloonSpawned");
-    show_sit_menu(id, sit_menu_with_auto(id));
+    if(!quiet)
+    {
+        client_print(id, print_center, "%l", "balloonSpawned");
+        show_sit_menu(id, sit_menu_with_auto(id));
+    }
+
+    return slot;
 }
 
 /* ============================== КАМЕРА / ВИД =========================== */
@@ -1296,6 +1327,18 @@ public balloonLeaveDownSpeed(ids[], ent)
     new id = ids[0];
     ent -= taskIdLeaveDownSpeed;
 
+    /*
+     *  Задача привязана к СТАРОМУ шару. Если игрок уже сидит в новом
+     *  (пункт "шар на раунд" выдаёт новый шар на респауне) -- задача
+     *  устарела: иначе она уронила бы игрока и запустила сдутие уже
+     *  нового шара.
+     */
+    if(playerDataIntOne[rider][id])
+    {
+        remove_task(ent + taskIdLeaveDownSpeed);
+        return;
+    }
+
     new bool:onGround=false;
     new Float:origin[3], Float:end[3];
 
@@ -1362,8 +1405,39 @@ public balloonLeaveDownSpeed(ids[], ent)
     }
 }
 
+/*
+ *  Утилизация шара после потери игрока (смерть / отключение):
+ *      disposeMode = 1 -- шар сдувается с анимацией обратных кадров;
+ *      disposeMode = 0 -- шар исчезает сразу вместе со слотом.
+ *  В режиме удаления обязательно гасятся обе задачи, привязанные к шару
+ *  и игроку: иначе отложенное падение/сдутие достанет следующий шар.
+ */
+dispose_balloon(id, slot)
+{
+    new ent = playerDataIntTwo[balloonEnt][slot];
+
+    if(!ent || !is_entity(ent))
+        return;
+
+    if(cvarData[disposeMode])
+    {
+        start_deflate_anim(id, ent);
+        return;
+    }
+
+    remove_task(ent + taskIdLeaveDownSpeed);
+    remove_task(id + taskIdDeflate);
+
+    kill_burner(id);
+    balloon_slot_free(slot);
+}
+
 start_deflate_anim(id, ent)
 {
+    /* игрок уже в шаре -- сдувать нечего, иначе сдуется новый шар */
+    if(playerDataIntOne[rider][id])
+        return;
+
     set_entvar(ent, var_movetype, MOVETYPE_NOCLIP);
     set_entvar(ent, var_aiment,   0);
     set_entvar(ent, var_velocity, zeroVec);
@@ -1379,8 +1453,32 @@ start_deflate_anim(id, ent)
 public deflate_anim_frame(id)
 {
     id -= taskIdDeflate;
+
+    /*
+     *  Сдутие ищет шар по владельцу, а не по своей сущности: если игрок
+     *  уже сел в новый шар, эта задача устарела и должна быть снята.
+     */
+    if(playerDataIntOne[rider][id])
+    {
+        remove_task(id + taskIdDeflate);
+        return;
+    }
+
     new slot2 = find_balloon_by_owner(id);
+
+    if(!slot2)
+    {
+        remove_task(id + taskIdDeflate);
+        return;
+    }
+
     new ent = playerDataIntTwo[balloonEnt][slot2];
+
+    if(!ent || !is_entity(ent))
+    {
+        remove_task(id + taskIdDeflate);
+        return;
+    }
 
     if((playerDataFloat[frame][id]-cvarData[animStep]) < 0.0)
     {
@@ -1469,7 +1567,7 @@ public auto_inflate_frame(taskId)
     /* кадр дошёл до конца -- шар надулся, дальше делать нечего */
     if((playerDataFloat[frame][id]+cvarData[animStep]) >= balAnimMaxFrame || playerDataFloat[frame][id] >= balAnimMaxFrame)
     {
-        set_entvar(ent, var_frame, balAnimMaxFrame);
+        play_animation(ent, animRiding);
 
         playerDataBool[isInflated][id] = true;
         stop_auto_inflate(id);
@@ -1478,7 +1576,10 @@ public auto_inflate_frame(taskId)
         show_sit_menu(id, sit_menu_with_auto(id));
 
         playerDataFloat[frame][id]=0.0;
+
+        balloon_position_reset(id, ent);
         set_task(0.2, "time_task_ballon_free_anim", ent);
+
         return;
     }
 
@@ -1495,10 +1596,77 @@ public auto_inflate_frame(taskId)
     update_burner(id, origin, true);
 }
 
+balloon_position_reset(id, ent)
+{
+    new Float:angles[3];
+
+    get_entvar(id, var_angles, angles);
+    set_entvar(ent, var_angles, angles);
+}
+
 public time_task_ballon_free_anim(ent)
     play_animation(ent, animBalloonFree, cvarData[speedAnimBaloonFree]); //СВОБОДНАЯ АНИМАЦИЯ ШАРА (КОГДА ШАР БЕЗДЕЙСТВУЕТ)
 
 /* ================================= ХУКИ ================================ */
+
+public rg_hook_restart_round()
+{
+    for (new id = 1; id <= MaxClients; id++)
+    {
+        if(playerDataIntOne[rider][id])
+            balloon_leave(id);
+    }
+
+    for (new i = 1; i <= balMax; i++)
+    {
+        if(!playerDataIntTwo[balloonEnt][i])
+            continue;
+
+        balloon_slot_free(i);
+    }
+}
+
+/*
+ *  Пункт "шар на раунд": выдаёт игроку НОВЫЙ надутой шар и сразу
+ *  сажает в него. Вызывается отложенно из rg_hook_spawn -- к этому
+ *  моменту игрок заспавнен и жив.
+ */
+public keep_sit_task(id)
+{
+    if(!is_user_alive(id) || playerDataIntOne[rider][id])
+        return;
+
+    if(!playerDataBool[keepBalloon][id])
+        return;
+
+    new slot = find_balloon_by_owner(id);
+
+    if(!slot)
+        slot = spawn_balloon(id, true);
+
+    if(!slot)
+        return;
+
+    new ent = playerDataIntTwo[balloonEnt][slot];
+
+    if(!ent || !is_entity(ent))
+        return;
+
+    /* надутое состояние сразу: кадр в конец надутия */
+    set_entvar(ent, var_movetype,  MOVETYPE_NOCLIP);
+    set_entvar(ent, var_sequence,  1);
+    set_entvar(ent, var_framerate, 0.0);
+    set_entvar(ent, var_frame,     balAnimMaxFrame);
+
+    playerDataFloat[frame][id]     = balAnimMaxFrame;
+    playerDataBool[isInflated][id] = true;
+
+    /*
+     *  Свободную анимацию (парение вверх-вниз) здесь ставить НЕЛЬЗЯ:
+     *  игрок садится сразу же, и парение перебило бы анимацию полёта.
+     */
+    balloon_sit(id, slot);
+}
 
 public rg_hook_prethink(id)
 {
@@ -1564,6 +1732,13 @@ public rg_hook_spawn(id)
 
     stop_auto_inflate(id);
     set_entity_visibility(playerDataIntOne[avatarEnt][id], 0)
+
+    /*
+     *  Пункт "шар на раунд": откладываем выдачу шара и посадку в него,
+     *  чтобы всё прошло уже после завершения спавна игрока.
+     */
+    if(playerDataBool[keepBalloon][id])
+        set_task(1.0, "keep_sit_task", id);
 }
 
 public rg_hook_killed(id)
@@ -1586,10 +1761,7 @@ public rg_hook_killed(id)
     reset_camera(id);
     set_entity_visibility(playerDataIntOne[avatarEnt][id], 0)
 
-    new ent = playerDataIntTwo[balloonEnt][slot];
-
-    if(ent && is_entity(ent))
-        start_deflate_anim(id, ent);
+    dispose_balloon(id, slot);
 }
 
 /* ================================= ПОЛЁТ =============================== */
@@ -2068,11 +2240,7 @@ public client_disconnected(id)
     if(slot)
     {
         playerDataIntTwo[balloonRider][slot] = 0;
-
-        new ent = playerDataIntTwo[balloonEnt][slot];
-
-        if(ent && is_entity(ent))
-            start_deflate_anim(id, ent);
+        dispose_balloon(id, slot);
     }
 
     playerDataIntOne[rider][id]     = 0;
@@ -2086,6 +2254,7 @@ public client_disconnected(id)
     flyVel[id][2] = 0.0;
     playerDataBool[isInflated][id]=false;
     playerDataBool[stopUseLeavePlayer][id]=false;
+    playerDataBool[keepBalloon][id]=false;
 
     set_entity_visibility(playerDataIntOne[avatarEnt][id], 0);
 

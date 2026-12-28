@@ -20,6 +20,8 @@ balloonMenuSitAuto = \yBalloon\w^n^n\w1. SIT DOWN^n\w2. AUTO-INFLATE^n^n\w0. Exi
 balloonMenuMain = \yBalloon\w^n^n\w1. Place a balloon^n\w2. Dismount the balloon^n\w3. Remove the balloon^n\w4. Reference
 balloonMenuHintsOn = ^n\w5. Hints: \y[\ron\y]
 balloonMenuHintsOff = ^n\w5. Hints: \y[\roff\y]
+balloonMenuKeepOn = ^n\w6. Keep balloon:\y[\ron\y]
+balloonMenuKeepOff = ^n\w6. Keep balloon:\y[\roff\y]
 balloonMenuExit = ^n^n\w0. Exit
 
 balloonNoAccess = Access to the balloon is restricted!
@@ -64,6 +66,7 @@ balloonCvarHudY = Vertical HUD position (0.0 = top, 1.0 = bottom)
 balloonCvarControlsMsg = Keep the control hints on screen after boarding (1) or show them once (0)
 balloonCvarSpeedDown = The speed at which the ball falls when the player stops using it.
 balloonCvarSpeedAnimFree = Frame rate (speed) of the BALLOON animation (when it is idle—moving up and down, hovering)
+balloonCvarLostMode = What happens to the BALLOON when its owner dies or disconnects: deflate it with an animation (1) or remove it instantly (0)
 
 [ru]
 
@@ -87,6 +90,8 @@ balloonMenuSitAuto = \yВоздушный шар\w^n^n\w1. СЕСТЬ^n\w2. АВ
 balloonMenuMain = \yВоздушный шар\w^n^n\w1. Поставить воздушный шар^n\w2. Слезть с шара^n\w3. Удалить шар^n\w4. Справка
 balloonMenuHintsOn = ^n\w5. Подсказки:\y[\rвкл\y]
 balloonMenuHintsOff = ^n\w5. Подсказки:\y[\rвыкл\y]
+balloonMenuKeepOn = ^n\w6. Шар на раунд:\y[\rвкл\y]
+balloonMenuKeepOff = ^n\w6. Шар на раунд:\y[\rвыкл\y]
 balloonMenuExit = ^n^n\w0. Выход
 
 balloonNoAccess = Доступ к ШАРУ ограничен!
@@ -131,3 +136,4 @@ balloonCvarHudY = Вертикальное положение HUD (0.0 = све�
 balloonCvarControlsMsg = Принудительно удерживать подсказку по управлению после посадки (1) или показать один раз (0)
 balloonCvarSpeedDown = Скорость падения шара, когда игрок прекращает использование.
 balloonCvarSpeedAnimFree = Частота кадров (скорость) анимации ШАРА (когда он бездействует, вверх-вниз, парит)
+balloonCvarLostMode = Что делается с ШАРОМ после смерти или выхода владельца: сдувается с анимацией (1) или исчезает сразу (0)
